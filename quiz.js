@@ -1,0 +1,282 @@
+'use strict';
+
+const POINTS_PER_Q = 20;
+const TIMER_SEC    = 20;
+
+let questions     = [];
+let currentIdx    = 0;
+let score         = 0;
+let results       = [];
+let timerInterval = null;
+let timeLeft      = TIMER_SEC;
+let answered      = false;
+let quizWeek      = '';
+
+// ── Load ───────────────────────────────────────────────────────────────────────
+
+async function loadQuiz() {
+  try {
+    const res  = await fetch('data/weekly_quiz.json');
+    const data = await res.json();
+    questions = data.questions || [];
+    quizWeek  = data.week || '';
+
+    const d = new Date(data.generated_at || Date.now());
+    const dateLabel = `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+    document.getElementById('week-label').textContent = dateLabel;
+  } catch (e) {
+    document.getElementById('week-label').textContent = '載入失敗，請重整頁面';
+  }
+}
+
+// ── Start ──────────────────────────────────────────────────────────────────────
+
+document.getElementById('btn-start').addEventListener('click', () => {
+  if (!questions.length) return;
+  currentIdx = 0;
+  score      = 0;
+  results    = [];
+  showScreen('screen-quiz');
+  showQuestion();
+});
+
+// ── Question ───────────────────────────────────────────────────────────────────
+
+function showQuestion() {
+  const q  = questions[currentIdx];
+  answered = false;
+
+  document.getElementById('q-idx').textContent   = currentIdx + 1;
+  document.getElementById('q-total').textContent = questions.length;
+  document.getElementById('q-cat').textContent   = q.category;
+  document.getElementById('q-num').textContent   = `Q${q.id}`;
+  document.getElementById('q-text').textContent  = q.question;
+
+  const pct = (currentIdx / questions.length) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  renderOptions(q);
+  document.getElementById('explain-panel').classList.remove('visible');
+  startTimer();
+}
+
+function renderOptions(q) {
+  const area   = document.getElementById('answer-area');
+  const labels = ['A', 'B', 'C', 'D'];
+
+  const grid = document.createElement('div');
+  grid.className = 'options-grid';
+
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className     = 'option-btn';
+    btn.dataset.value = labels[i];
+    btn.innerHTML     = `<span class="opt-label">${labels[i]}</span><span>${opt}</span>`;
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      grid.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      confirmBtn.classList.add('ready');
+      confirmBtn.disabled = false;
+    });
+    grid.appendChild(btn);
+  });
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.className   = 'btn-confirm';
+  confirmBtn.textContent = '確認答案';
+  confirmBtn.disabled    = true;
+  confirmBtn.addEventListener('click', () => {
+    const sel = grid.querySelector('.option-btn.selected');
+    if (!sel) return;
+    submitAnswer(q, grid, sel.dataset.value);
+  });
+
+  area.innerHTML = '';
+  area.appendChild(grid);
+  area.appendChild(confirmBtn);
+}
+
+function submitAnswer(q, grid, chosen) {
+  stopTimer();
+  answered = true;
+
+  const correct = chosen === q.answer;
+  if (correct) score += POINTS_PER_Q;
+
+  grid.querySelectorAll('.option-btn').forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.value === q.answer)  btn.classList.add('correct');
+    else if (btn.dataset.value === chosen) btn.classList.add('wrong');
+  });
+
+  results.push({ question: q.question, category: q.category, correct });
+  showExplanation(correct, q.explanation);
+}
+
+// ── Explanation ────────────────────────────────────────────────────────────────
+
+function showExplanation(correct, text) {
+  const head = document.getElementById('explain-head');
+  head.textContent = correct ? '✅ 答對了！' : '❌ 答錯了！';
+  head.className   = correct ? 'explain-head correct-head' : 'explain-head wrong-head';
+
+  document.getElementById('explain-body').textContent = text;
+
+  const isLast = currentIdx === questions.length - 1;
+  document.getElementById('btn-next').textContent = isLast ? '查看結果 →' : '下一題 →';
+
+  document.getElementById('explain-panel').classList.add('visible');
+}
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  currentIdx++;
+  if (currentIdx < questions.length) showQuestion();
+  else showResult();
+});
+
+// ── Timer ──────────────────────────────────────────────────────────────────────
+
+function startTimer() {
+  timeLeft = TIMER_SEC;
+  updateTimerUI();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) { stopTimer(); timeoutAnswer(); }
+  }, 1000);
+}
+
+function stopTimer() { clearInterval(timerInterval); }
+
+function updateTimerUI() {
+  document.getElementById('timer-num').textContent = timeLeft;
+  const ring = document.getElementById('t-ring');
+  ring.style.strokeDasharray = `${(timeLeft / TIMER_SEC) * 100} 100`;
+  ring.classList.toggle('warn',   timeLeft <= 10 && timeLeft > 5);
+  ring.classList.toggle('danger', timeLeft <= 5);
+}
+
+function timeoutAnswer() {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentIdx];
+
+  document.querySelectorAll('#answer-area .option-btn').forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.value === q.answer) btn.classList.add('correct');
+  });
+  document.querySelector('#answer-area .btn-confirm').disabled = true;
+
+  results.push({ question: q.question, category: q.category, correct: false });
+  showExplanation(false, `⏰ 時間到！${q.explanation}`);
+}
+
+// ── Result ─────────────────────────────────────────────────────────────────────
+
+const GRADES = [
+  [100, '🏆', '完全解毒！資訊免疫力滿點'],
+  [80,  '🌟', '優秀！假訊息在你面前無所遁形'],
+  [60,  '📚', '不錯！繼續保持閱讀好習慣'],
+  [40,  '📰', '加油！假訊息正在趁隙而入'],
+  [0,   '💡', '需要補強！本週解毒不完全'],
+];
+
+function currentGrade() {
+  const pct = Math.round((score / (questions.length * POINTS_PER_Q)) * 100);
+  return GRADES.find(([min]) => pct >= min);
+}
+
+function showResult() {
+  showScreen('screen-result');
+
+  const total = questions.length * POINTS_PER_Q;
+  const pct   = Math.round((score / total) * 100);
+  const g     = currentGrade();
+
+  document.getElementById('result-week').textContent  = `第 ${quizWeek} 週`;
+  document.getElementById('result-emoji').textContent = g[1];
+  document.getElementById('grade-text').textContent   = g[2];
+
+  const el = document.getElementById('score-num');
+  let n = 0;
+  const step = setInterval(() => {
+    n = Math.min(n + 2, score);
+    el.textContent = n;
+    if (n >= score) clearInterval(step);
+  }, 16);
+
+  setTimeout(() => {
+    document.getElementById('immunity-fill').style.width = pct + '%';
+  }, 100);
+
+  const list = document.getElementById('result-list');
+  list.innerHTML = '';
+  results.forEach((r, i) => {
+    const div     = document.createElement('div');
+    div.className = 'result-item';
+    const preview = r.question.length > 32 ? r.question.slice(0, 32) + '…' : r.question;
+    div.innerHTML = `
+      <span class="result-icon">${r.correct ? '✅' : '❌'}</span>
+      <span class="result-q">Q${i + 1}｜${r.category}｜${preview}</span>
+      <span class="result-pts ${r.correct ? 'got' : 'miss'}">${r.correct ? '+20' : '0'}</span>`;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  showScreen('screen-home');
+});
+
+// ── Share ──────────────────────────────────────────────────────────────────────
+
+function buildShareText() {
+  const g     = currentGrade();
+  const emoji = g ? g[1] : '🧪';
+  const desc  = g ? g[2] : '';
+  const url   = window.location.href.split('?')[0];
+  return (
+    `🧪 時事解毒室｜天下雜誌 第 ${quizWeek} 週\n\n` +
+    `我拿了 ${score}/100 分 ${emoji}\n${desc}\n\n` +
+    `每週五題，解開假訊息的毒 💉\n你解毒了嗎？來挑戰看看 👇\n${url}`
+  );
+}
+
+async function doShare(text) {
+  const url = window.location.href.split('?')[0];
+  if (navigator.share) {
+    try { await navigator.share({ title: '時事解毒室｜天下雜誌', text, url }); return; }
+    catch { /* fallthrough */ }
+  }
+  await navigator.clipboard.writeText(text);
+  showToast('✅ 已複製，貼給朋友吧！');
+}
+
+document.getElementById('btn-share').addEventListener('click', () => doShare(buildShareText()));
+
+document.getElementById('btn-invite').addEventListener('click', () => {
+  const url  = window.location.href.split('?')[0];
+  const text = `🧪 時事解毒室｜天下雜誌\n\n每週五題時事測驗，保持閱讀、不受假訊息侵害 💉\n你解毒了嗎？👇\n${url}`;
+  doShare(text);
+});
+
+// ── Toast ──────────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── Util ───────────────────────────────────────────────────────────────────────
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+loadQuiz();

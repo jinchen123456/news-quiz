@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>時事解毒室｜天下雜誌</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Home -->
+  <div id="screen-home" class="screen active">
+    <div class="home-header">
+      <div class="home-logo-row">
+        <div class="home-logo-bar"></div>
+        <span class="home-logo-text">天下雜誌</span>
+      </div>
+      <div class="home-dumbbell">🧪</div>
+      <h1 class="home-title">時事解毒室</h1>
+      <p class="home-sub">每週五題，增強對假資訊的免疫力</p>
+      <p class="home-mission">保持閱讀天下，跟緊時事不脫節</p>
+    </div>
+    <div class="home-body">
+      <div class="week-card">
+        <span class="week-label">本週訓練</span>
+        <span class="week-value" id="week-label">載入中…</span>
+      </div>
+      <button class="btn-primary" id="btn-start">立即測驗</button>
+      <button class="btn-invite" id="btn-invite">
+        <span class="invite-icon">🔗</span> 邀請朋友一起來挑戰
+      </button>
+      <div class="rules-row">
+        <div class="rule-item"><span class="rule-icon">⏱</span>每題 20 秒</div>
+        <div class="rule-item"><span class="rule-icon">📝</span>四選一</div>
+        <div class="rule-item"><span class="rule-icon">📊</span>即時解析</div>
+        <div class="rule-item"><span class="rule-icon">🏆</span>百分制</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div id="screen-quiz" class="screen">
+    <header class="quiz-header">
+      <div class="quiz-brand">
+        <span class="quiz-brand-dot"></span>時事解毒室
+      </div>
+      <div class="timer-wrap">
+        <svg class="timer-svg" viewBox="0 0 36 36">
+          <circle class="t-bg" cx="18" cy="18" r="15.9"/>
+          <circle class="t-ring" id="t-ring" cx="18" cy="18" r="15.9"/>
+        </svg>
+        <span class="timer-num" id="timer-num">20</span>
+      </div>
+      <div class="progress-label">第 <span id="q-idx">1</span> / <span id="q-total">5</span> 題</div>
+    </header>
+
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+
+    <div class="quiz-body">
+      <div class="question-card" id="q-card">
+        <div class="q-meta">
+          <span class="cat-badge" id="q-cat">產業</span>
+          <span class="q-num" id="q-num">Q1</span>
+        </div>
+        <div class="q-text" id="q-text"></div>
+        <div class="answer-area" id="answer-area"></div>
+      </div>
+
+      <div class="explain-panel" id="explain-panel">
+        <div class="explain-head" id="explain-head"></div>
+        <div class="explain-body" id="explain-body"></div>
+        <button class="btn-next" id="btn-next">下一題 →</button>
+        <div style="clear:both"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="screen-result" class="screen">
+    <div class="result-header">
+      <div class="result-header-brand">
+        <span class="home-logo-bar" style="background:rgba(255,255,255,0.6)"></span>
+        <span class="home-logo-text">天下雜誌・時事解毒室</span>
+      </div>
+      <div class="result-emoji" id="result-emoji">🏆</div>
+      <h2 class="result-title">本週解毒完成！</h2>
+      <p class="result-week" id="result-week"></p>
+    </div>
+    <div class="result-body">
+      <div class="score-block">
+        <div class="score-num-big" id="score-num">0</div>
+        <div class="score-denom">/ 100 分</div>
+        <div class="grade-text" id="grade-text"></div>
+        <div class="immunity-bar-wrap">
+          <div class="immunity-label">資訊免疫力</div>
+          <div class="immunity-bar"><div class="immunity-fill" id="immunity-fill"></div></div>
+        </div>
+      </div>
+      <div class="result-list" id="result-list"></div>
+      <button class="btn-share" id="btn-share">邀請朋友一起來挑戰</button>
+      <button class="btn-primary" id="btn-restart">再解毒一次</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+<script src="quiz.js"></script>
+</body>
+</html>
