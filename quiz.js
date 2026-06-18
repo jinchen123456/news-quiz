@@ -92,23 +92,27 @@ function renderHome() {
   const listEl = document.getElementById('week-list');
   listEl.innerHTML = '';
 
-  for (const w of allWeeks) {
-    const rec  = getWeekRecord(w.week);
-    const card = document.createElement('div');
-    card.className = 'week-row' + (rec ? ' done' : '');
+  for (const [i, w] of allWeeks.entries()) {
+    const rec     = getWeekRecord(w.week);
+    const isLatest = i === 0;
+    const card    = document.createElement('div');
+    card.className = 'week-row' + (rec ? ' done' : '') + (isLatest ? ' latest' : '');
 
     const d = new Date(w.date);
     const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
 
     card.innerHTML = `
       <div class="week-row-info">
-        <div class="week-row-label">${w.label}</div>
+        <div class="week-row-label">
+          ${isLatest ? '<span class="latest-tag">本週最新</span>' : ''}
+          ${w.label}
+        </div>
         <div class="week-row-date">${dateStr}</div>
       </div>
       <div class="week-row-right">
         ${rec
           ? `<span class="week-score-tag">${rec.score} 分</span><span class="week-check">✅</span>`
-          : `<span class="week-badge">挑戰 →</span>`
+          : `<span class="week-badge">${isLatest ? '立即挑戰 →' : '挑戰 →'}</span>`
         }
       </div>
     `;

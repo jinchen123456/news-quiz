@@ -680,6 +680,28 @@ body {
 .week-row:hover { border-color: var(--red); background: var(--red-light); }
 .week-row.done  { border-color: #C8E6C9; background: #F1F8E9; }
 
+.week-row.latest {
+  border-color: var(--red);
+  border-width: 2px;
+  background: var(--red-light);
+  box-shadow: 0 2px 8px rgba(200, 22, 29, 0.12);
+}
+.week-row.latest:hover { background: rgba(200, 22, 29, 0.12); }
+.week-row.latest.done  { border-color: var(--correct); border-width: 2px; background: #F1F8E9; box-shadow: none; }
+
+.latest-tag {
+  display: inline-block;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
 .week-row-info { display: flex; flex-direction: column; gap: 3px; }
 
 .week-row-label {
