@@ -2,7 +2,9 @@
 
 const POINTS_PER_Q = 20;
 const TIMER_SEC    = 20;
+const HISTORY_KEY  = 'news-quiz-history';
 
+let allWeeks      = [];
 let questions     = [];
 let currentIdx    = 0;
 let score         = 0;
@@ -10,35 +12,131 @@ let results       = [];
 let timerInterval = null;
 let timeLeft      = TIMER_SEC;
 let answered      = false;
-let quizWeek      = '';
+let activeWeek    = null;
+
+// ── LocalStorage ───────────────────────────────────────────────────────────────
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveRecord(record) {
+  const history = getHistory();
+  const idx = history.findIndex(r => r.week === record.week);
+  if (idx >= 0) history[idx] = record;
+  else history.unshift(record);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function getWeekRecord(week) {
+  return getHistory().find(r => r.week === week) || null;
+}
 
 // ── Load ───────────────────────────────────────────────────────────────────────
 
-async function loadQuiz() {
+async function loadIndex() {
   try {
-    const res  = await fetch('data/weekly_quiz.json');
+    const res = await fetch('data/index.json');
     const data = await res.json();
-    questions = data.questions || [];
-    quizWeek  = data.week || '';
-
-    const d = new Date(data.generated_at || Date.now());
-    const dateLabel = `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
-    document.getElementById('week-label').textContent = dateLabel;
-  } catch (e) {
-    document.getElementById('week-label').textContent = '載入失敗，請重整頁面';
+    allWeeks = data.weeks || [];
+    renderHome();
+  } catch {
+    document.getElementById('week-list').innerHTML =
+      '<p style="color:var(--muted);font-size:0.85rem;padding:16px">載入失敗，請重整頁面</p>';
   }
 }
 
+async function loadWeek(weekMeta) {
+  const res = await fetch(`data/${weekMeta.file}`);
+  const data = await res.json();
+  questions  = data.questions || [];
+  activeWeek = weekMeta;
+}
+
+// ── Home ───────────────────────────────────────────────────────────────────────
+
+function renderHome() {
+  const history   = getHistory();
+  const completed = history.length;
+
+  const statsEl = document.getElementById('personal-stats');
+  const histBtn = document.getElementById('btn-history');
+
+  if (completed > 0) {
+    const best  = Math.max(...history.map(r => r.score));
+    const total = history.reduce((s, r) => s + r.score, 0);
+    statsEl.innerHTML = `
+      <div class="stat-item">
+        <span class="stat-val">${completed}</span>
+        <span class="stat-lbl">週完成</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-val">${best}</span>
+        <span class="stat-lbl">最高分</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-val">${total}</span>
+        <span class="stat-lbl">累積分數</span>
+      </div>
+    `;
+    statsEl.style.display = 'flex';
+    histBtn.style.display = 'flex';
+  } else {
+    statsEl.style.display = 'none';
+    histBtn.style.display = 'none';
+  }
+
+  const listEl = document.getElementById('week-list');
+  listEl.innerHTML = '';
+
+  for (const w of allWeeks) {
+    const rec  = getWeekRecord(w.week);
+    const card = document.createElement('div');
+    card.className = 'week-row' + (rec ? ' done' : '');
+
+    const d = new Date(w.date);
+    const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+
+    card.innerHTML = `
+      <div class="week-row-info">
+        <div class="week-row-label">${w.label}</div>
+        <div class="week-row-date">${dateStr}</div>
+      </div>
+      <div class="week-row-right">
+        ${rec
+          ? `<span class="week-score-tag">${rec.score} 分</span><span class="week-check">✅</span>`
+          : `<span class="week-badge">挑戰 →</span>`
+        }
+      </div>
+    `;
+    card.addEventListener('click', async () => {
+      card.style.opacity = '0.6';
+      await loadWeek(w);
+      card.style.opacity = '';
+      startQuiz();
+    });
+    listEl.appendChild(card);
+  }
+}
+
+document.getElementById('btn-history').addEventListener('click', () => {
+  renderHistory();
+  showScreen('screen-history');
+});
+
 // ── Start ──────────────────────────────────────────────────────────────────────
 
-document.getElementById('btn-start').addEventListener('click', () => {
+function startQuiz() {
   if (!questions.length) return;
   currentIdx = 0;
   score      = 0;
   results    = [];
   showScreen('screen-quiz');
   showQuestion();
-});
+}
 
 // ── Question ───────────────────────────────────────────────────────────────────
 
@@ -191,11 +289,22 @@ function currentGrade() {
 function showResult() {
   showScreen('screen-result');
 
-  const total = questions.length * POINTS_PER_Q;
-  const pct   = Math.round((score / total) * 100);
-  const g     = currentGrade();
+  const total        = questions.length * POINTS_PER_Q;
+  const pct          = Math.round((score / total) * 100);
+  const g            = currentGrade();
+  const correctCount = results.filter(r => r.correct).length;
 
-  document.getElementById('result-week').textContent  = `第 ${quizWeek} 週`;
+  saveRecord({
+    week:    activeWeek.week,
+    label:   activeWeek.label,
+    score,
+    total,
+    correct: correctCount,
+    date:    new Date().toISOString(),
+    results,
+  });
+
+  document.getElementById('result-week').textContent  = activeWeek.label;
   document.getElementById('result-emoji').textContent = g[1];
   document.getElementById('grade-text').textContent   = g[2];
 
@@ -223,22 +332,93 @@ function showResult() {
       <span class="result-pts ${r.correct ? 'got' : 'miss'}">${r.correct ? '+20' : '0'}</span>`;
     list.appendChild(div);
   });
+
+  document.getElementById('btn-view-history').style.display = 'block';
 }
 
 document.getElementById('btn-restart').addEventListener('click', () => {
   showScreen('screen-home');
+  renderHome();
+});
+
+document.getElementById('btn-view-history').addEventListener('click', () => {
+  renderHistory();
+  showScreen('screen-history');
+});
+
+// ── History ────────────────────────────────────────────────────────────────────
+
+function renderHistory() {
+  const history = getHistory();
+  if (!history.length) return;
+
+  const completed = history.length;
+  const best      = Math.max(...history.map(r => r.score));
+  const avg       = Math.round(history.reduce((s, r) => s + r.score, 0) / completed);
+
+  document.getElementById('hist-stats-bar').innerHTML = `
+    <div class="hist-stat">
+      <span class="hist-stat-val">${completed}</span>
+      <span class="hist-stat-lbl">週完成</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="hist-stat">
+      <span class="hist-stat-val">${best}</span>
+      <span class="hist-stat-lbl">最高分</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="hist-stat">
+      <span class="hist-stat-val">${avg}</span>
+      <span class="hist-stat-lbl">平均分</span>
+    </div>
+  `;
+
+  const list   = document.getElementById('hist-list');
+  list.innerHTML = '';
+
+  const sorted = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
+  const topScore = best;
+
+  sorted.forEach(r => {
+    const d       = new Date(r.date);
+    const dateStr = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+    const g       = GRADES.find(([min]) => Math.round((r.score / r.total) * 100) >= min);
+    const isTop   = r.score === topScore && completed > 1;
+    const pct     = Math.round((r.score / r.total) * 100);
+
+    const div = document.createElement('div');
+    div.className = 'hist-item' + (isTop ? ' top' : '');
+    div.innerHTML = `
+      <div class="hist-emoji">${g ? g[1] : '📝'}</div>
+      <div class="hist-info">
+        <div class="hist-label">${r.label}${isTop ? ' <span class="top-tag">最高分</span>' : ''}</div>
+        <div class="hist-meta">${dateStr}・答對 ${r.correct}/${r.results ? r.results.length : 5} 題</div>
+        <div class="hist-bar-wrap">
+          <div class="hist-bar"><div class="hist-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+      <div class="hist-score-col">
+        <span class="hist-score">${r.score}</span>
+        <span class="hist-denom">/100</span>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('btn-back-home').addEventListener('click', () => {
+  showScreen('screen-home');
+  renderHome();
 });
 
 // ── Share ──────────────────────────────────────────────────────────────────────
 
 function buildShareText() {
-  const g     = currentGrade();
-  const emoji = g ? g[1] : '🧪';
-  const desc  = g ? g[2] : '';
-  const url   = window.location.href.split('?')[0];
+  const g    = currentGrade();
+  const url  = window.location.href.split('?')[0];
   return (
-    `🧪 時事解毒室｜天下雜誌 第 ${quizWeek} 週\n\n` +
-    `我拿了 ${score}/100 分 ${emoji}\n${desc}\n\n` +
+    `🧪 時事解毒室｜天下雜誌 ${activeWeek?.label || ''}\n\n` +
+    `我拿了 ${score}/100 分 ${g ? g[1] : ''}\n${g ? g[2] : ''}\n\n` +
     `每週五題，解開假訊息的毒 💉\n你解毒了嗎？來挑戰看看 👇\n${url}`
   );
 }
@@ -277,6 +457,7 @@ function showToast(msg) {
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
 }
 
-loadQuiz();
+loadIndex();

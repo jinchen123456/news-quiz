@@ -22,14 +22,25 @@
       <p class="home-mission">保持閱讀天下，跟緊時事不脫節</p>
     </div>
     <div class="home-body">
-      <div class="week-card">
-        <span class="week-label">本週訓練</span>
-        <span class="week-value" id="week-label">載入中…</span>
+
+      <!-- 個人成績（有紀錄才顯示） -->
+      <div class="personal-stats" id="personal-stats" style="display:none"></div>
+
+      <!-- 週次列表 -->
+      <div class="section-title">選擇本週測驗</div>
+      <div class="week-list" id="week-list">
+        <div class="week-loading">載入中…</div>
       </div>
-      <button class="btn-primary" id="btn-start">立即測驗</button>
+
+      <!-- 歷史按鈕 -->
+      <button class="btn-history" id="btn-history" style="display:none">
+        <span>📋</span> 查看我的解毒紀錄
+      </button>
+
       <button class="btn-invite" id="btn-invite">
         <span class="invite-icon">🔗</span> 邀請朋友一起來挑戰
       </button>
+
       <div class="rules-row">
         <div class="rule-item"><span class="rule-icon">⏱</span>每題 20 秒</div>
         <div class="rule-item"><span class="rule-icon">📝</span>四選一</div>
@@ -98,8 +109,21 @@
         </div>
       </div>
       <div class="result-list" id="result-list"></div>
-      <button class="btn-share" id="btn-share">邀請朋友一起來挑戰</button>
-      <button class="btn-primary" id="btn-restart">再解毒一次</button>
+      <button class="btn-view-history" id="btn-view-history" style="display:none">📋 查看我的解毒紀錄</button>
+      <button class="btn-share" id="btn-share">分享成績給朋友</button>
+      <button class="btn-primary" id="btn-restart">返回首頁</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div id="screen-history" class="screen">
+    <div class="hist-header">
+      <button class="btn-back" id="btn-back-home">← 返回</button>
+      <h2 class="hist-title">我的解毒紀錄</h2>
+    </div>
+    <div class="hist-body">
+      <div class="hist-stats-bar" id="hist-stats-bar"></div>
+      <div class="hist-list" id="hist-list"></div>
     </div>
   </div>
 

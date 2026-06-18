@@ -1,0 +1,51 @@
+{
+  "week": "2026-W25",
+  "generated_at": "2026-06-15T00:00:00",
+  "questions": [
+    {
+      "id": 1,
+      "type": "multiple_choice",
+      "category": "待填入",
+      "question": "【待填入題目】",
+      "options": ["選項 A", "選項 B", "選項 C", "選項 D"],
+      "answer": "A",
+      "explanation": "【待填入解析】"
+    },
+    {
+      "id": 2,
+      "type": "multiple_choice",
+      "category": "待填入",
+      "question": "【待填入題目】",
+      "options": ["選項 A", "選項 B", "選項 C", "選項 D"],
+      "answer": "A",
+      "explanation": "【待填入解析】"
+    },
+    {
+      "id": 3,
+      "type": "multiple_choice",
+      "category": "待填入",
+      "question": "【待填入題目】",
+      "options": ["選項 A", "選項 B", "選項 C", "選項 D"],
+      "answer": "A",
+      "explanation": "【待填入解析】"
+    },
+    {
+      "id": 4,
+      "type": "multiple_choice",
+      "category": "待填入",
+      "question": "【待填入題目】",
+      "options": ["選項 A", "選項 B", "選項 C", "選項 D"],
+      "answer": "A",
+      "explanation": "【待填入解析】"
+    },
+    {
+      "id": 5,
+      "type": "multiple_choice",
+      "category": "待填入",
+      "question": "【待填入題目】",
+      "options": ["選項 A", "選項 B", "選項 C", "選項 D"],
+      "answer": "A",
+      "explanation": "【待填入解析】"
+    }
+  ]
+}

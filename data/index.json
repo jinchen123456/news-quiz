@@ -1,0 +1,16 @@
+{
+  "weeks": [
+    {
+      "week": "2026-W25",
+      "label": "2026 年 6 月第 4 週",
+      "date": "2026-06-15",
+      "file": "weekly_quiz_2026-W25.json"
+    },
+    {
+      "week": "2026-W24",
+      "label": "2026 年 6 月第 3 週",
+      "date": "2026-06-08",
+      "file": "weekly_quiz_2026-W24.json"
+    }
+  ]
+}
